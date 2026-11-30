@@ -184,6 +184,9 @@ function columns<T extends Work>(list: T[], n: number): { w: T; i: number }[][] 
   return cols;
 }
 
+// 크게 보기를 열 때 쌓는 방문 기록 칸의 표시
+const LB_STATE = "sanleeLightbox";
+
 // 일반 Works 페이지: 그리드 / 목록 / 벽 세 가지 보기, 사진을 누르면 크게 보기
 export default function WorksGrid({ limit }: { limit?: number }) {
   const { t } = useLang();
@@ -225,13 +228,16 @@ export default function WorksGrid({ limit }: { limit?: number }) {
     history.replaceState(null, "", v === "grid" ? `#${tab}` : `#${v}`);
   };
 
+  // 크게 보기를 열면 방문 기록에 한 칸을 쌓는다. 그래서 브라우저·휴대폰의 뒤로 가기는 사이트를 떠나지 않고
+  // 크게 보기만 닫는다. 이미 그 칸에 있으면(다른 페이지에서 뒤로 돌아온 경우 등) 새로 쌓지 않는다
   const openAt = (i: number) => {
     setHover(null);
+    if (!history.state?.[LB_STATE]) history.pushState({ [LB_STATE]: true }, "");
     morph(() => setOpen(i), thumb(i), () => lbImg.current);
   };
   const openRef = useRef(open);
   openRef.current = open;
-  const close = useCallback(() => {
+  const shut = useCallback(() => {
     // 닫을 때는 지금 보던 그림의 제자리로 돌아간다
     const cur = openRef.current;
     const back = cur === null ? null : thumb(cur);
@@ -240,6 +246,20 @@ export default function WorksGrid({ limit }: { limit?: number }) {
     back?.closest("button")?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // 닫기 버튼·Esc·바깥 누르기·아래로 밀기: 열 때 쌓은 칸이 있으면 뒤로 가서 지운다(닫는 일은 popstate가 한다).
+  // 그래야 닫은 뒤 뒤로 가기를 한 번 더 눌러야 하는 빈 칸이 남지 않는다
+  const close = useCallback(() => {
+    if (history.state?.[LB_STATE]) history.back();
+    else shut();
+  }, [shut]);
+  useEffect(() => {
+    if (open === null) return;
+    const onPop = () => {
+      if (!history.state?.[LB_STATE]) shut();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open === null, shut]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const step = useCallback(
     (d: number) => setOpen((i) => (i === null ? i : (i + d + pool.length) % pool.length)),
