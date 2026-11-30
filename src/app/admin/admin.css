@@ -128,6 +128,14 @@ fieldset.admin-row legend { float: left; margin-right: var(--s1); }
 .al-cat { display: inline-block; font-size: 11px; line-height: 1; padding: 3px 6px; border: 1px solid var(--rule-head); border-radius: 3px; margin-right: 4px; vertical-align: 1px; }
 .al-series { color: var(--muted); font-weight: 400; }
 
+/* ---------- 사이트에서 숨긴 글·작업 ---------- */
+.admin-hide { align-items: flex-start; margin: var(--s2) 0 0; font-size: inherit; }
+.admin-hide input { margin-top: 4px; }
+.admin-hide .af-hint { display: block; }
+.al-hidden { display: inline-block; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 3px; margin-right: 4px; vertical-align: 1px; background: var(--ink); color: var(--paper); font-weight: 400; }
+.admin-list li.is-hidden .al-title { color: var(--muted); }
+.admin-list li.is-hidden .al-sub, .admin-list li.is-hidden .al-thumb, .admin-list li.is-hidden .al-date { opacity: .55; }
+
 /* ---------- 분류·연작 관리 ---------- */
 .cm { border: 1px solid var(--rule-head); border-radius: 6px; padding: var(--s2); margin: 0 0 var(--s3); background: #fff; display: grid; gap: var(--s1); }
 .cm h2 { margin: var(--s1) 0 0; }

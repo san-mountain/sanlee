@@ -15,6 +15,9 @@ San Lee 포트폴리오 사이트.
   - 분류마다 **들여쓰기**(줄 하나가 문단 하나, 문단 첫머리를 들여 씀)와 **연작**(여러 회로 이어 쓰는 글)을 켜고 끌 수 있어요
   - 글의 `category`가 없으면 시. 연작의 회차는 `series`(연작 id)와 `part`(회차 번호)를 가져요
 - 일기: 사이트에서 내렸어요. 원문 `src/content/diary.json`은 저장소에 그대로 남아 있고, 화면 코드(`src/components/Diary.tsx`)는 git 기록에서 되살릴 수 있어요
+- 숨기기: `/admin` 에서 글이나 작업을 열고 **사이트에서 숨기기**를 켜면(`"hidden": true`) 사이트에는 나오지 않고, 관리 화면에서는 그대로 보이고 고칠 수 있어요
+  - 사이트는 원본 대신 숨긴 것을 뺀 목록(`src/content/public/`, 저장소에 넣지 않음)을 읽어요. `next dev`·`next build` 때 `scripts/public-content.mjs` 가 저절로 만들어요
+  - 숨긴 작업의 사진 파일은 `public/works/` 에 남아 있어서, 사진 주소를 정확히 아는 사람은 열 수 있어요
 - 작업: `src/content/works.json` + 사진 `public/works/*.webp` (최근 것이 위)
   - 사진을 올리면 그리드용 작은 사진(`public/works/thumb/`, 폭 600px)과 사진의 평균색(`color`)도 같이 만들어져요. 사진을 손으로 넣을 때는 이 둘도 같이 넣어야 해요
 - 소개, 연락처, 화면 문구: `src/data/site.ts` (한국어/영어 쌍으로)

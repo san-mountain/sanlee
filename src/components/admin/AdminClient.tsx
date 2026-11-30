@@ -27,6 +27,7 @@ type Work = {
   category?: "painting" | "sculpture";
   width?: number;
   height?: number;
+  hidden?: boolean;
 };
 type Item = Poem | Work;
 type Loaded = { items: Item[]; sha: string };
@@ -56,6 +57,7 @@ type WorkDraft = {
   image: string;
   width: number;
   height: number;
+  hidden?: boolean;
   upload?: { base64: string; preview: string };
 };
 type Draft = PoemDraft | WorkDraft;
@@ -96,6 +98,7 @@ function toDraft(kind: Kind, item?: Item, category = "poem"): Draft {
       series: p?.series ?? "",
       part: p?.part ? String(p.part) : "",
       prose: !!p?.prose,
+      hidden: !!p?.hidden,
       body: p?.body ?? "",
     };
   }
@@ -136,6 +139,7 @@ function toDraft(kind: Kind, item?: Item, category = "poem"): Draft {
     image: w?.image ?? "",
     width: w?.width ?? 0,
     height: w?.height ?? 0,
+    hidden: !!w?.hidden,
   };
 }
 
@@ -149,6 +153,7 @@ function fromDraft(kind: Kind, d: Draft): Item {
       out.part = Number(p.part);
     }
     if (p.prose) out.prose = true;
+    if (p.hidden) out.hidden = true;
     return out;
   }
   const w = d as WorkDraft;
@@ -173,6 +178,7 @@ function fromDraft(kind: Kind, d: Draft): Item {
     out.width = w.width;
     out.height = w.height;
   }
+  if (w.hidden) out.hidden = true;
   return out;
 }
 
@@ -401,7 +407,16 @@ export default function AdminClient({ initial = {} }: { initial?: Initial }) {
       }
       const item = fromDraft(kind, draft);
       items = place(kind, items, item);
-      message = `「${name(kind, item, metaOut?.meta ?? meta?.value)}」 ${before ? "고침" : "새로 씀"}`;
+      // 숨기기만 바꿨으면 커밋 기록에도 그렇게 적는다
+      const only = (it: Item) => JSON.stringify({ ...it, hidden: undefined, color: undefined });
+      const verb = !before
+        ? "새로 씀"
+        : !!before.hidden !== !!item.hidden && only(before) === only(item) && !uploads.length
+          ? item.hidden
+            ? "숨김"
+            : "다시 보임"
+          : "고침";
+      message = `「${name(kind, item, metaOut?.meta ?? meta?.value)}」 ${verb}`;
     }
     setBusy(true);
     setError(null);
@@ -532,6 +547,13 @@ export default function AdminClient({ initial = {} }: { initial?: Initial }) {
               <p className="admin-muted">분류를 불러오는 중…</p>
             ))}
           {kind === "works" && <WorkFields d={editing.draft as WorkDraft} set={set} />}
+          <label className="admin-check admin-hide">
+            <input type="checkbox" checked={!!(editing.draft as { hidden?: boolean }).hidden} onChange={(e) => set({ hidden: e.target.checked })} />
+            <span>
+              사이트에서 숨기기
+              <span className="af-hint">켜면 저장은 그대로 되고, 사이트에는 나오지 않아요. 여기 관리 화면에서는 계속 보이고 고칠 수 있어요.</span>
+            </span>
+          </label>
           {error && (
             <p className="admin-error" role="alert">
               {error.text}
@@ -583,7 +605,10 @@ export default function AdminClient({ initial = {} }: { initial?: Initial }) {
                 })}
               </div>
             ) : (
-              <p className="admin-count">{items ? `작업 ${items.length}개` : ""}</p>
+              <p className="admin-count">
+                {items ? `작업 ${items.length}개` : ""}
+                {items?.some((w) => w.hidden) && <span className="admin-muted"> · 숨김 {items.filter((w) => w.hidden).length}개</span>}
+              </p>
             )}
             <div className="admin-actions">
               {kind === "poems" && meta && (
@@ -623,7 +648,7 @@ export default function AdminClient({ initial = {} }: { initial?: Initial }) {
             <ol className={`admin-list ${kind === "works" ? "is-works" : ""}`}>
               {items.map((it, i) =>
                 kind === "poems" && filter && categoryOf(it as Poem) !== filter ? null : (
-                  <li key={i}>
+                  <li key={i} className={it.hidden ? "is-hidden" : undefined}>
                     <button type="button" onClick={() => open(i)}>
                       <ListRow kind={kind} it={it} meta={meta?.value} />
                     </button>
@@ -649,6 +674,7 @@ function ListRow({ kind, it, meta }: { kind: Kind; it: Item; meta?: WritingMeta 
       <>
         <span className="al-main">
           <span className="al-title">
+            {p.hidden && <span className="al-hidden">숨김</span>}
             <span className="al-cat">{cat?.ko ?? "시"}</span>
             {series && <span className="al-series">{series.title} · {p.part}화 </span>}
             {!series || partLabel(p) ? p.title : ""}
@@ -669,7 +695,10 @@ function ListRow({ kind, it, meta }: { kind: Kind; it: Item; meta?: WritingMeta 
         <span className="al-thumb al-nothumb">↗</span>
       )}
       <span className="al-main">
-        <span className="al-title">{w.title.ko}</span>
+        <span className="al-title">
+          {w.hidden && <span className="al-hidden">숨김</span>}
+          {w.title.ko}
+        </span>
         <span className="al-sub">
           {w.image ? (w.category === "sculpture" ? "조각" : "그림") : "인터랙티브"} · {w.medium.ko}
         </span>

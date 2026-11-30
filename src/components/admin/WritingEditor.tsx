@@ -14,6 +14,7 @@ export type PieceDraft = {
   series: string; // 연작 id. "" 이면 연작 아님, NEW 면 새 연작
   part: string;
   prose: boolean;
+  hidden?: boolean; // 사이트에서 숨기기
   body: string;
   newSeries?: { title: string; note: string };
 };

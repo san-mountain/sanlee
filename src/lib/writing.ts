@@ -1,6 +1,6 @@
 // 글(시·에세이·소설 …)을 화면에 보일 때 쓰는 도움 함수. 사이트와 관리 화면의 미리보기가 같이 쓴다.
 
-export type Piece = { title: string; date: string; category?: string; series?: string; part?: number; prose?: boolean; body: string };
+export type Piece = { title: string; date: string; category?: string; series?: string; part?: number; prose?: boolean; hidden?: boolean; body: string };
 export type Category = { id: string; ko: string; en: string; indent: boolean; serial: boolean };
 export type Series = { id: string; category: string; title: string; note?: string; done?: boolean };
 export type WritingMeta = { categories: Category[]; series: Series[] };
