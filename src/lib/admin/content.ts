@@ -15,7 +15,7 @@ export const FILES: Record<Kind, string> = {
 
 type L = { ko: string; en: string };
 // category가 없으면 시(poem). 연작의 회차는 series + part
-type Poem = { title: string; date: string; category?: string; series?: string; part?: number; prose?: boolean; body: string };
+type Poem = { title: string; date: string; category?: string; series?: string; part?: number; prose?: boolean; hidden?: boolean; body: string };
 export type Category = { id: string; ko: string; en: string; indent: boolean; serial: boolean };
 export type Series = { id: string; category: string; title: string; note?: string; done?: boolean };
 export type Meta = { categories: Category[]; series: Series[] };
@@ -33,6 +33,7 @@ type Work = {
   category?: "painting" | "sculpture";
   width?: number;
   height?: number;
+  hidden?: boolean;
 };
 
 export class Invalid extends Error {}
@@ -151,7 +152,7 @@ export function cleanPoems(v: unknown, meta?: Meta): Poem[] {
     const key = `${category}\0${series ?? ""}\0${title}`;
     if (seen.has(key)) fail(`같은 제목의 글이 이미 있어요: ${title}`);
     seen.add(key);
-    // 키 순서를 일정하게: title, date, category, series, part, prose, body (시는 category를 적지 않는다)
+    // 키 순서를 일정하게: title, date, category, series, part, prose, hidden, body (시는 category를 적지 않는다)
     const p = { title, date } as Poem;
     if (category !== DEFAULT_CATEGORY) p.category = category;
     if (series) {
@@ -159,6 +160,8 @@ export function cleanPoems(v: unknown, meta?: Meta): Poem[] {
       p.part = part;
     }
     if (o.prose === true) p.prose = true;
+    // 숨긴 글: 저장소에는 남고 사이트에는 나오지 않는다
+    if (o.hidden === true) p.hidden = true;
     p.body = body;
     return p;
   });
@@ -214,6 +217,8 @@ export function cleanWorks(v: unknown): Work[] {
       if (typeof o.color === "string" && /^#[0-9a-f]{6}$/.test(o.color)) w.color = o.color;
     }
     if (!w.image && !w.link) fail(`${where}: 사진이나 링크 중 하나는 있어야 해요`);
+    // 숨긴 작업: 저장소(사진 포함)에는 남고 사이트에는 나오지 않는다
+    if (o.hidden === true) w.hidden = true;
     return w;
   });
 }

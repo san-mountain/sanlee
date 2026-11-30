@@ -2,7 +2,8 @@
 // 일반 포트폴리오 페이지와 /deleteseoul 3D 도시가 둘 다 이 데이터를 읽어요.
 // 각 문장은 { ko: 한국어, en: 영어 } 쌍으로 적어 주세요.
 
-import worksData from "@/content/works.json";
+// 관리 화면에서 숨긴 작업을 뺀 목록(scripts/public-content.mjs 가 works.json 에서 만든다)
+import worksData from "@/content/public/works.json";
 
 export type Lang = "ko" | "en";
 export type L = { ko: string; en: string };
@@ -48,14 +49,15 @@ export type Work = {
   width?: number; // 사진 원본 비율(레이아웃 흔들림 방지용)
   height?: number;
   color?: string; // 사진의 평균색(#rrggbb). 사진이 뜨기 전 그 자리에 깔린다. /admin이 사진을 올릴 때 계산한다
+  hidden?: boolean; // 관리 화면에서 숨긴 작업. 사이트에는 나오지 않는다
 };
 
 // 그리드에 쓰는 작은 사진(폭 600px): public/works/thumb/ 에 같은 이름으로 있다. /admin이 사진을 올릴 때 같이 만든다
 export const thumbOf = (image: string) => image.replace("/works/", "/works/thumb/");
 
-// 작업 목록은 src/content/works.json 에 있고, 사이트의 /admin 에서 올리고 고칠 수 있습니다. 최근 것이 맨 위.
+// 작업 목록은 src/content/works.json 에 있고, 사이트의 /admin 에서 올리고 고치고 숨길 수 있습니다. 최근 것이 맨 위.
 // 그림 크기는 "세로 × 가로 cm" 순서로 적어요. (8절 종이: 39.4 × 27.2 cm)
-export const works: Work[] = worksData;
+export const works: Work[] = worksData as Work[];
 
 export const contact = {
   email: "bysanlee@gmail.com",

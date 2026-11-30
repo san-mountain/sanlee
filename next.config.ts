@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import { execFileSync } from "node:child_process";
+
+// 사이트에 실을 글·작업 목록(관리 화면에서 숨긴 것을 뺀 것)을 src/content/public/ 에 만든다. dev·build 때마다 먼저 돈다
+execFileSync(process.execPath, ["scripts/public-content.mjs"], { cwd: __dirname, stdio: "inherit" });
 
 const nextConfig: NextConfig = {
   transpilePackages: ["three"],

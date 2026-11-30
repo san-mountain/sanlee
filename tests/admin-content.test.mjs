@@ -68,3 +68,15 @@ test("분류·연작 목록 검사: 글이 있는 분류·연작은 지울 수 �
   assert.throws(() => checkUse({ categories: [meta.categories[0]], series: [] }, pieces), Invalid);
   checkUse(meta, pieces);
 });
+
+test("숨기기: 글·작업의 hidden은 true일 때만 남고, 사이트용 목록에서는 빠진다", async () => {
+  const { visible } = await import("../scripts/public-content.mjs");
+  const p = { title: "가", date: "2026.11.30", body: "본문" };
+  assert.deepEqual(Object.keys(cleanPoems([{ ...p, hidden: true }])[0]), ["title", "date", "hidden", "body"]);
+  assert.equal("hidden" in cleanPoems([{ ...p, hidden: false }])[0], false);
+  assert.equal("hidden" in cleanPoems([{ ...p, hidden: "yes" }])[0], false);
+  const w = { title: { ko: "가", en: "A" }, date: "2026. 11.", medium: { ko: "m", en: "m" }, size: { ko: "s", en: "s" }, link: "/x" };
+  assert.equal(cleanWorks([{ ...w, hidden: true }])[0].hidden, true);
+  assert.equal("hidden" in cleanWorks([w])[0], false);
+  assert.deepEqual(visible([{ a: 1 }, { a: 2, hidden: true }, { a: 3, hidden: false }]), [{ a: 1 }, { a: 3, hidden: false }]);
+});

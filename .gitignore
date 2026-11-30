@@ -5,3 +5,6 @@ out
 *.tsbuildinfo
 next-env.d.ts
 .env*.local
+
+# 사이트용 글·작업 목록(숨긴 것을 뺀 것). scripts/public-content.mjs 가 만든다
+/src/content/public/
