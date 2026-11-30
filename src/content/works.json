@@ -25,6 +25,63 @@
   },
   {
     "title": {
+      "ko": "결혼식",
+      "en": "Wedding"
+    },
+    "date": "2026. 11.",
+    "medium": {
+      "ko": "종이에 아크릴, 오일파스텔",
+      "en": "Acrylic and oil pastel on paper"
+    },
+    "size": {
+      "ko": "8절, 39.4 × 27.2 cm",
+      "en": "39.4 × 27.2 cm"
+    },
+    "image": "/works/sanlee_2026_wedding.webp",
+    "width": 940,
+    "height": 1400,
+    "color": "#9b8696"
+  },
+  {
+    "title": {
+      "ko": "고립",
+      "en": "Isolation"
+    },
+    "date": "2026. 11.",
+    "medium": {
+      "ko": "종이에 콘테, 오일파스텔",
+      "en": "Conté and oil pastel on paper"
+    },
+    "size": {
+      "ko": "8절, 39.4 × 27.2 cm",
+      "en": "39.4 × 27.2 cm"
+    },
+    "image": "/works/sanlee_2026_isolation.webp",
+    "width": 962,
+    "height": 1400,
+    "color": "#9e9e9e"
+  },
+  {
+    "title": {
+      "ko": "귀소 본능",
+      "en": "Homing Instinct"
+    },
+    "date": "2026. 11.",
+    "medium": {
+      "ko": "종이에 콘테, 오일파스텔",
+      "en": "Conté and oil pastel on paper"
+    },
+    "size": {
+      "ko": "8절, 39.4 × 27.2 cm",
+      "en": "39.4 × 27.2 cm"
+    },
+    "image": "/works/sanlee_2026_homing-instinct.webp",
+    "width": 955,
+    "height": 1400,
+    "color": "#959796"
+  },
+  {
+    "title": {
       "ko": "황소",
       "en": "Bull"
     },
