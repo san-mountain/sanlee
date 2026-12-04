@@ -21,6 +21,8 @@ export async function POST(req: Request) {
     .text()
     .then((t) => (t.length < 4000 ? JSON.parse(t) : null))
     .catch(() => null);
+  // 사람 브라우저처럼 자기를 소개해도, 자동화 도구가 움직이는 브라우저면 세지 않는다
+  if (body?.auto === true) return done();
   const now = Date.now();
   const id = typeof body?.id === "string" && VISIT_ID.test(body.id) ? body.id : null;
   const logTtl = LOG_DAYS * 86400;

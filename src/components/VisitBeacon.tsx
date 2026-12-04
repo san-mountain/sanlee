@@ -46,6 +46,8 @@ export default function VisitBeacon() {
         ref: first ? document.referrer : undefined,
         lang: document.documentElement.lang,
         touch: navigator.maxTouchPoints > 1,
+        // 자동화 도구(Puppeteer, Playwright, Selenium 등)가 움직이는 브라우저는 이 값이 true다. 사람처럼 꾸민 로봇을 거른다
+        auto: navigator.webdriver === true,
       });
     }, 300);
     return () => clearTimeout(t);
