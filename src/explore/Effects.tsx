@@ -22,8 +22,25 @@ gl_FragColor = vec4( outgoingLight, diffuseColor.a );`
   );
 }
 
+// 점광원은 모두 닿는 거리(distance)가 정해져 있는데, three.js는 빛이 닿지 않는 점에서도 빛마다 반사 계산(가장 무거운 부분)을 끝까지 한다.
+// 도시에는 점광원이 15개쯤이라, 화면의 점 하나하나가 빛 15개 몫의 계산을 했다. 닿지 않는 빛은 건너뛰게 한다 (보이는 모습은 똑같다).
+// 빛 개수는 그대로라 셰이더를 다시 만들 일도 없다.
+const SKIP = "/* neo-light-skip */";
+{
+  const src = THREE.ShaderChunk.lights_fragment_begin;
+  const a = src.indexOf("NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )");
+  const b = src.indexOf("NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )");
+  if (!src.includes(SKIP) && a >= 0 && b > a) {
+    const call = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
+    const point = src.slice(a, b);
+    if (point.includes(call)) {
+      THREE.ShaderChunk.lights_fragment_begin = src.slice(0, a) + point.replace(call, `${SKIP} if ( directLight.visible ) ${call}`) + src.slice(b);
+    }
+  }
+}
 
-// 기기 성능에 맞춰 스스로 조절한다. 1.5초마다 실제 프레임 수를 재서, 50fps 아래면 한 단계씩 낮춘다:
+
+// 기기 성능에 맞춰 스스로 조절한다. 1.5초마다 실제 프레임 수를 재서, 두 번 연달아 55fps 아래면 한 단계씩 낮춘다:
 // 후처리 끔 → 해상도 0.85 → 0.7 → 0.6배. 한 번 낮추고 끝나던 예전 방식은 그보다 느린 기기에서 계속 끊겼다.
 // 낮춰도 나아지지 않으면(그래픽이 아니라 계산이 느린 경우) 되돌리고 더 낮추지 않는다. 한참 여유가 있으면 한 단계씩 다시 올린다.
 // 해상도는 1배에서 시작한다 (예전 1.25배는 노트북 화면에서 그릴 점이 1.5배 넘게 늘었다).
@@ -39,10 +56,13 @@ const CALM_STEP = 1;
 // 이 아래로 몇 번 연달아 떨어지면 느린 기기로 보고 화면 효과 줄이기를 자동으로 켠다 (방문자가 직접 고른 적이 없을 때만)
 const SLOW_FPS = 45;
 const SLOW_RUNS = 3;
+// 이 아래면 한 단계 낮춘다. 예전 50은 50~57fps에 머무는 기기(M1 맥북 에어 등)를 그대로 두어, 60Hz 화면에서 프레임이 군데군데 빠지며 끊겨 보였다.
+// 대신 한 번의 우연한 끊김으로 낮추지 않도록 두 번 연달아 낮을 때만 낮춘다
+const LOW_FPS = 55;
 const DEBUG = typeof location !== "undefined" && location.search.includes("debug");
 function Governor() {
   const calm = useCalm();
-  const st = useRef({ i: -1, t: 0, n: 0, skip: 2, before: 0, floor: STEPS.length - 1, good: 0, raises: 0, held: 0, retries: 0, slow: 0, calm });
+  const st = useRef({ i: -1, t: 0, n: 0, skip: 2, before: 0, floor: STEPS.length - 1, good: 0, raises: 0, held: 0, retries: 0, slow: 0, low: 0, calm });
   useFrame((_, dt) => {
     if (isForced()) return;
     const s = st.current;
@@ -65,6 +85,7 @@ function Governor() {
       s.good = 0;
       s.before = 0;
       s.slow = 0;
+      s.low = 0;
       if (calm ? s.i < top : s.i <= CALM_STEP) apply(top);
     }
     // 멈춰 있거나 탭이 가려진 동안, 구역을 막 옮겨 장면을 데우는 동안은 재지 않는다
@@ -99,7 +120,7 @@ function Governor() {
     if (s.before > 0) {
       const gained = fps > s.before * 1.06;
       s.before = 0;
-      if (!gained && fps < 50) {
+      if (!gained && fps < LOW_FPS) {
         s.held = 0;
         // 후처리를 끈 것은 되돌리지 않는다 (다시 켜면 셰이더를 또 만들며 멈춘다). 그 단계에 머문다
         if (s.i - 1 < Math.max(top, CALM_STEP)) {
@@ -119,7 +140,9 @@ function Governor() {
     }
     // 후처리를 이미 끈 단계에서는 다시 켜는 쪽으로 올리지 않는다
     const ceil = Math.max(top, s.i >= CALM_STEP ? CALM_STEP : 0);
-    if (fps < 50 && s.i < s.floor) {
+    s.low = fps < LOW_FPS ? s.low + 1 : 0;
+    if (s.low >= 2 && s.i < s.floor) {
+      s.low = 0;
       s.good = 0;
       s.before = fps;
       apply(s.i + 1);
