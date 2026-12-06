@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { Lang, SectionId } from "@/data/site";
 import type { FaceView } from "./faceRuntime";
 import Player from "./Player";
@@ -12,6 +12,7 @@ import SanNPC, { type SanPath } from "./SanNPC";
 import Labels, { type LabelEls } from "./Labels";
 import Effects from "./Effects";
 import Culler from "./Culler";
+import { prepare, type Batcher } from "./Batcher";
 import { useRenderScale } from "./quality";
 import { warm } from "./runtime";
 import { CITY, FROZEN_SAN, ZONES, type Interactable, type Zone } from "./zones";
@@ -53,10 +54,18 @@ function Probe() {
 // 구역이 바뀌면 검은 화면 뒤에서 시야 밖의 것까지 한 번에 그려, 셰이더·모양·그림을 전부 올려 둔다
 function Warm({ zone }: { zone: Zone }) {
   const scene = useThree((s) => s.scene);
+  // 움직이지 않는 작은 물체를 묶어 그리기 호출을 줄인다 (Batcher.ts). 묶인 것이 바뀌면 그 묶음을 풀어 원래대로 그린다
+  const batcher = useRef<Batcher | null>(null);
+  useFrame(() => batcher.current?.check());
   useEffect(() => {
     const id = ++warm.id;
     warm.ready = false;
     let off = false;
+    const drop = () => {
+      batcher.current?.dispose();
+      batcher.current = null;
+    };
+    drop();
     const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
     const count = () => {
       let n = 0;
@@ -87,10 +96,22 @@ function Warm({ zone }: { zone: Zone }) {
       for (let k = 0; k < 3; k++) await frame();
       culled.forEach((o) => (o.frustumCulled = true));
       await frame();
+      // 몇 프레임 지켜보며 움직이는 것을 가려낸 뒤 묶는다
+      const watch = prepare(scene);
+      if (watch) {
+        for (let k = 0; k < 6; k++) await frame();
+        if (off) return;
+        batcher.current = watch.commit();
+        await frame();
+        if (typeof location !== "undefined" && location.search.includes("debug"))
+          (window as unknown as Record<string, unknown>).__batch = batcher.current;
+      }
+      if (off) return;
       if (warm.id === id) warm.ready = true;
     })();
     return () => {
       off = true;
+      drop();
     };
   }, [zone, scene]);
   return null;
